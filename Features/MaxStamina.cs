@@ -51,7 +51,7 @@ namespace RDPrint.DadGamerMode.Features
             }
 
             // Read each IL2CPP object once per frame instead of once per use (each read allocates a wrapper)
-            Physical physical = player.Physical;
+            var physical = player.Physical;
             if (physical == null)
             {
                 return;
