@@ -6,6 +6,17 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 > All original code and the original idea are the property of **[dvize](https://github.com/dvize/DadGamerMode)**.  
 > This fork and update exist solely to keep the mod working on SPT 5.0.
 
+### About this fork
+
+This fork is based on [RDPrint's SPT 5.0 port](https://github.com/RDPrint/DadGamerMode_SPT_5.0) (v5.0.26), with changes aimed at keeping the mod free of frame-time cost:
+
+- **Patches load only when their feature is on.** On SPT 5.0 every patched game method goes through an IL2CPP-to-.NET trampoline that allocates wrapper objects on each call, even if the patch then does nothing. Many patched methods run for every player and bot every frame (movement, health ticks, bot aiming, firing, audio). Before, all 107 patches were applied at startup; now only the always-needed ones are, and the rest are applied the moment you turn their setting on in F12 and removed when you turn it off. If a patch can't be removed it simply stays on, because each patch still checks its own setting.
+- **One missing patch target no longer stops the mod from loading.** It is logged and skipped, and everything else still loads.
+- **Cheaper "is this the local player?" checks** in the hot patches (health, movement, stamina regen, weapons): a cached native pointer compare instead of several IL2CPP lookups per call.
+- **Less per-frame work in components:** Freeze/Slow Raid Timer, Max Stamina, No Falling Damage and the Odd Job / Tiny Enemies / Big Head component now skip their per-frame game lookups while their features are off.
+
+Building: `dotnet build DadGamerMode.csproj -c Release` (needs the .NET 10 SDK; packages come from the SP-Tushonka feed in `nuget.config`). The plugin is `RDPrint.DadGamerMode.dll`, installed to `BepInEx\plugins\`. It keeps RDPrint's plugin ID, so don't install it alongside RDPrint's own release.
+
 ---
 
 ## Features (Configuration Manager)
