@@ -1,55 +1,102 @@
 ﻿using System.Reflection;
-using System.Threading.Tasks;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT.Hideout;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppSystem.Threading;
+using SPTushonka.Reflection.Patching;
 
-namespace dvize.DadGamerMode.Patches
+namespace RDPrint.DadGamerMode.Patches
 {
-    //hideout upgrades
-
-    // Patch for the method_0 (construction and upgrade timing)
     internal class InstantConstructionPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(AreaData), "method_0", new[] { typeof(int) });
+            return AccessTools.Method(typeof(AreaData), nameof(AreaData.WaitUpgradeTime), new[] { typeof(float), typeof(CancellationToken) });
         }
 
         [PatchPrefix]
-        private static bool Prefix(ref Task __result, AreaData __instance, int timestamp)
+        private static bool Prefix(ref Il2CppSystem.Threading.Tasks.Task __result, AreaData __instance, ref float waitingTime)
         {
-            if (dadGamerPlugin.InstantConstructionEnabled.Value)
+            try
             {
-                if (__instance == null)
+                if (dadGamerPlugin.InstantConstructionEnabled.Value)
                 {
-                    // handle the null instance case
-                    __result = Task.CompletedTask;
+                    if (__instance == null)
+                    {
+                        __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+                        return false;
+                    }
+
+                    if (IsAutoUpgradeStage(__instance))
+                    {
+                        return true;
+                    }
+
+                    waitingTime = 0f;
+                    CompleteAreaStage(__instance);
+                    __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
                     return false;
                 }
-
-                __result = InstantCompleteConstruction(__instance, timestamp);
-                return false;
             }
+            catch (System.Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError(ex);
+            }
+
             return true;
         }
 
-        private static async Task InstantCompleteConstruction(AreaData __instance, int timestamp)
+        internal static bool IsAutoUpgradeStage(AreaData areaData)
         {
-            await Task.Yield();
-
-            if (__instance?.CurrentStage == null)
+            if (areaData == null)
             {
-                // handle the null CurrentStage case
+                return false;
+            }
+
+            return (areaData.NextStage != null && areaData.NextStage.AutoUpgrade)
+                || (areaData.CurrentStage != null && areaData.CurrentStage.AutoUpgrade);
+        }
+
+        internal static void CompleteAreaStage(AreaData areaData)
+        {
+            if (areaData == null || areaData.CurrentStage == null)
+            {
                 return;
             }
 
-            Stage currentStage = __instance.CurrentStage;
+            Stage currentStage = areaData.CurrentStage;
             currentStage.Waiting = false;
-            __instance.Status = (__instance.CurrentLevel > 0) ? EAreaStatus.ReadyToInstallUpgrade : EAreaStatus.ReadyToInstallConstruct;
+            areaData.Status = (areaData.CurrentLevel > 0) ? EAreaStatus.ReadyToInstallUpgrade : EAreaStatus.ReadyToInstallConstruct;
             currentStage.ActionGoing = false;
             currentStage.ActionReady = true;
+        }
+    }
+
+    internal class InstantConstructionInitPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(AreaData), nameof(AreaData.InitProfileData));
+        }
+
+        [PatchPostfix]
+        private static void Postfix(AreaData __instance)
+        {
+            try
+            {
+                if (dadGamerPlugin.InstantConstructionEnabled.Value
+                    && __instance != null
+                    && !InstantConstructionPatch.IsAutoUpgradeStage(__instance)
+                    && __instance.CurrentStage != null
+                    && __instance.CurrentStage.Waiting)
+                {
+                    InstantConstructionPatch.CompleteAreaStage(__instance);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError(ex);
+            }
         }
     }
 }

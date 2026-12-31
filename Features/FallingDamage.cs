@@ -1,59 +1,88 @@
-﻿using BepInEx.Logging;
+﻿using System;
+using BepInEx.Logging;
 using Comfort.Common;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT;
 using UnityEngine;
 
-namespace dvize.DadGamerMode.Features
+namespace RDPrint.DadGamerMode.Features
 {
     internal class NoFallingDamageComponent : MonoBehaviour
     {
-        private Player player;
-        protected static ManualLogSource Logger
+        public NoFallingDamageComponent(IntPtr pointer) : base(pointer)
         {
-            get; private set;
         }
 
-        private NoFallingDamageComponent()
-        {
-            if (Logger == null)
-            {
-                Logger = BepInEx.Logging.Logger.CreateLogSource(nameof(NoFallingDamageComponent));
-            }
-        }
+        private GameWorld _gameWorld;
+        private Player player;
+        private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
-            Logger.LogDebug("DadGamerMode: Setting No Falling Damage");
+            ResolvePlayer();
+            dadGamerPlugin.NoFallingDamage.SettingChanged += OnNoFallingDamageChanged;
+            dadGamerPlugin.MoonJumpEnabled.SettingChanged += OnNoFallingDamageChanged;
+            Logger?.LogDebug("DadGamerMode: Setting No Falling Damage");
         }
+
+        private bool ResolvePlayer()
+        {
+            if (player != null)
+            {
+                return true;
+            }
+
+            if (_gameWorld == null)
+            {
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
+            }
+
+            if (_gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
+            return player != null;
+        }
+
+        private void OnNoFallingDamageChanged(object sender, EventArgs e)
+        {
+            if (!dadGamerPlugin.NoFallingDamage.Value && !dadGamerPlugin.MoonJumpEnabled.Value && ResolvePlayer() && player.MovementContext != null)
+            {
+                player.MovementContext.WeightRelatedValuesUpdated();
+            }
+        }
+
         private void Update()
         {
-            player.ActiveHealthController.FallSafeHeight = dadGamerPlugin.NoFallingDamage.Value ? 999999f : 1.8f;
-        }
-
-        internal static void Enable()
-        {
-            if (Singleton<IBotGame>.Instantiated)
+            if (PauseComponent.IsPaused)
             {
-                var gameWorld = Singleton<GameWorld>.Instance;
-                gameWorld.GetOrAddComponent<NoFallingDamageComponent>();
+                return;
+            }
+
+            if (!ResolvePlayer() || player.ActiveHealthController == null)
+            {
+                return;
+            }
+
+            if (dadGamerPlugin.NoFallingDamage.Value || dadGamerPlugin.MoonJumpEnabled.Value)
+            {
+                player.ActiveHealthController.FallSafeHeight = 999999f;
             }
         }
 
-        private static void Disable()
+        private void OnDestroy()
         {
-            if (!dadGamerPlugin.NoFallingDamage.Value)
-            {
-                var gameWorld = Singleton<GameWorld>.Instance;
-
-                var player = gameWorld.MainPlayer;
-                Logger.LogDebug("DadGamerMode: Setting Falling Damage To Normal");
-
-                player.ActiveHealthController.FallSafeHeight = 1.8f;
-
-            }
+            dadGamerPlugin.NoFallingDamage.SettingChanged -= OnNoFallingDamageChanged;
+            dadGamerPlugin.MoonJumpEnabled.SettingChanged -= OnNoFallingDamageChanged;
         }
 
+        internal static void Enable(GameWorld gameWorld)
+        {
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<NoFallingDamageComponent>() == null)
+            {
+                gameWorld.gameObject.AddComponent<NoFallingDamageComponent>();
+            }
+        }
     }
 }
