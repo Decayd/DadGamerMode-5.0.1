@@ -55,19 +55,18 @@ namespace RDPrint.DadGamerMode.Features
 
         private void Update()
         {
-            if (PauseComponent.IsPaused)
+            // Check the settings first: with both off this costs nothing per frame
+            if ((!dadGamerPlugin.NoFallingDamage.Value && !dadGamerPlugin.MoonJumpEnabled.Value)
+                || PauseComponent.IsPaused
+                || !ResolvePlayer())
             {
                 return;
             }
 
-            if (!ResolvePlayer() || player.ActiveHealthController == null)
+            var healthController = player.ActiveHealthController;
+            if (healthController != null)
             {
-                return;
-            }
-
-            if (dadGamerPlugin.NoFallingDamage.Value || dadGamerPlugin.MoonJumpEnabled.Value)
-            {
-                player.ActiveHealthController.FallSafeHeight = 999999f;
+                healthController.FallSafeHeight = 999999f;
             }
         }
 

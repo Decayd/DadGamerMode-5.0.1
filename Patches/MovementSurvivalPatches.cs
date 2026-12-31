@@ -231,7 +231,18 @@ namespace RDPrint.DadGamerMode.Patches
     {
         internal static bool IsLocalMovementContext(MovementContext mc)
         {
-            return mc != null && mc._player != null && mc._player.IsYourPlayer;
+            if (mc == null)
+            {
+                return false;
+            }
+
+            // Fast path: this runs for every player's movement, so avoid the _player wrapper and IL2CPP call
+            if (LocalPlayerCache.TryGetMovementContext(out IntPtr localMovementContext))
+            {
+                return mc.Pointer == localMovementContext;
+            }
+
+            return mc._player != null && mc._player.IsYourPlayer;
         }
 
         internal static bool IsLocalBridge(IObserverToPlayerBridge bridge)

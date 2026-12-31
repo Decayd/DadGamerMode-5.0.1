@@ -44,22 +44,25 @@ namespace RDPrint.DadGamerMode.Features
 
         private void Update()
         {
-            if (PauseComponent.IsPaused)
+            // Check the setting first: with it off this costs nothing per frame
+            if (!dadGamerPlugin.MaxStaminaToggle.Value || PauseComponent.IsPaused || !ResolvePlayer())
             {
                 return;
             }
 
-            if (!ResolvePlayer() || player.Physical == null)
+            // Read each IL2CPP object once per frame instead of once per use (each read allocates a wrapper)
+            Physical physical = player.Physical;
+            if (physical == null)
             {
                 return;
             }
 
-            if (dadGamerPlugin.MaxStaminaToggle.Value)
-            {
-                player.Physical.Stamina.Current = player.Physical.Stamina.TotalCapacity.Value;
-                player.Physical.HandsStamina.Current = player.Physical.HandsStamina.TotalCapacity.Value;
-                player.Physical.Oxygen.Current = player.Physical.Oxygen.TotalCapacity.Value;
-            }
+            var stamina = physical.Stamina;
+            var handsStamina = physical.HandsStamina;
+            var oxygen = physical.Oxygen;
+            stamina.Current = stamina.TotalCapacity.Value;
+            handsStamina.Current = handsStamina.TotalCapacity.Value;
+            oxygen.Current = oxygen.TotalCapacity.Value;
         }
 
         public static void Enable(GameWorld gameWorld)

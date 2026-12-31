@@ -15,7 +15,19 @@ namespace RDPrint.DadGamerMode.Patches
     {
         internal static bool IsLocalPlayerWeapon(Weapon weapon)
         {
-            if (weapon == null || !Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance == null)
+            if (weapon == null)
+            {
+                return false;
+            }
+
+            // Fast path: runs on every shot from every player, so skip the GameWorld/MainPlayer lookups
+            if (LocalPlayerCache.TryGetInventoryController(out IntPtr localInventoryController))
+            {
+                IItemOwner weaponOwner = weapon.Owner;
+                return weaponOwner != null && weaponOwner.Pointer == localInventoryController;
+            }
+
+            if (!Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance == null)
             {
                 return false;
             }
@@ -32,7 +44,17 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static bool IsLocalPlayerPwa(ProceduralWeaponAnimation pwa)
         {
-            if (pwa == null || !Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance == null)
+            if (pwa == null)
+            {
+                return false;
+            }
+
+            if (LocalPlayerCache.TryGetProceduralWeaponAnimation(out IntPtr localPwa))
+            {
+                return pwa.Pointer == localPwa;
+            }
+
+            if (!Singleton<GameWorld>.Instantiated || Singleton<GameWorld>.Instance == null)
             {
                 return false;
             }
@@ -83,7 +105,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (dadGamerPlugin.NoWeaponJams.Value && __instance != null && __instance._player != null && __instance._player.IsYourPlayer)
+                if (dadGamerPlugin.NoWeaponJams.Value && __instance != null && LocalPlayerCache.IsLocalPlayer(__instance._player))
                 {
                     __result = 0f;
                     return false;

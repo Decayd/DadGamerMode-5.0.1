@@ -142,8 +142,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if ((!dadGamerPlugin.PlayerMovementSpeedEnabled.Value && !dadGamerPlugin.OddJobMode.Value)
                     || __instance == null
-                    || __instance._player == null
-                    || !__instance._player.IsYourPlayer)
+                    || !MovementSurvivalHelpers.IsLocalMovementContext(__instance))
                 {
                     return;
                 }
@@ -202,7 +201,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!dadGamerPlugin.OddJobMode.Value || __instance == null || __instance._player == null || !__instance._player.IsYourPlayer)
+                if (!dadGamerPlugin.OddJobMode.Value || __instance == null || !MovementSurvivalHelpers.IsLocalMovementContext(__instance) || __instance._player == null)
                 {
                     return true;
                 }
@@ -242,7 +241,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!dadGamerPlugin.OddJobMode.Value || __instance == null || __instance._player == null || !__instance._player.IsYourPlayer)
+                if (!dadGamerPlugin.OddJobMode.Value || __instance == null || !MovementSurvivalHelpers.IsLocalMovementContext(__instance) || __instance._player == null)
                 {
                     return true;
                 }
@@ -295,8 +294,7 @@ namespace RDPrint.DadGamerMode.Patches
                 if (!dadGamerPlugin.MoonJumpEnabled.Value
                     || __instance == null
                     || __instance.MovementContext == null
-                    || __instance.MovementContext._player == null
-                    || !__instance.MovementContext._player.IsYourPlayer)
+                    || !MovementSurvivalHelpers.IsLocalMovementContext(__instance.MovementContext))
                 {
                     return;
                 }
@@ -341,8 +339,7 @@ namespace RDPrint.DadGamerMode.Patches
                 if (!dadGamerPlugin.MoonJumpEnabled.Value
                     || !stickToGround
                     || __instance == null
-                    || __instance._player == null
-                    || !__instance._player.IsYourPlayer
+                    || !MovementSurvivalHelpers.IsLocalMovementContext(__instance)
                     || __instance.IsGrounded)
                 {
                     return;
@@ -398,8 +395,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if (!dadGamerPlugin.TurboFireRateEnabled.Value
                     || __instance == null
-                    || __instance.Player == null
-                    || !__instance.Player.IsYourPlayer)
+                    || !LocalPlayerCache.IsLocalPlayer(__instance.Player))
                 {
                     return;
                 }
@@ -431,8 +427,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if (!dadGamerPlugin.TurboFireRateEnabled.Value
                     || __instance == null
-                    || __instance.Player == null
-                    || !__instance.Player.IsYourPlayer)
+                    || !LocalPlayerCache.IsLocalPlayer(__instance.Player))
                 {
                     return;
                 }

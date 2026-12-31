@@ -28,6 +28,8 @@ namespace RDPrint.DadGamerMode.Features
         private float _savedTimeScale = 1f;
         private bool _savedPlayerOwnerEnabled = true;
         private bool _wasFocused = true;
+        private bool _timerTickValid;
+        private bool? _isHideoutOwner;
 
         private GUIStyle _bannerBoxStyle;
         private GUIStyle _bannerTitleStyle;
@@ -84,13 +86,25 @@ namespace RDPrint.DadGamerMode.Features
             bool pauseEnabled = dadGamerPlugin.PauseEnabled.Value;
             bool autoPauseEnabled = dadGamerPlugin.AutoPauseOnFocusLoss.Value;
 
-            if (!IsPaused && IsRaidReady())
+            // Freeze/Slow Raid Timer read the game clock every frame. Skip that work entirely (and the
+            // IL2CPP clock call) unless one of them is on; the clock is re-read when one is turned on.
+            bool raidTimerFeatureOn = dadGamerPlugin.FreezeRaidTimer.Value || dadGamerPlugin.SlowRaidTimerEnabled.Value;
+            if (raidTimerFeatureOn && !IsPaused && IsRaidReady())
             {
-                UpdateRaidTimerSpeed();
+                if (!_timerTickValid)
+                {
+                    _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
+                    _pendingShiftTicks = 0.0;
+                    _timerTickValid = true;
+                }
+                else
+                {
+                    UpdateRaidTimerSpeed();
+                }
             }
             else
             {
-                _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
+                _timerTickValid = false;
                 _pendingShiftTicks = 0.0;
             }
 
@@ -233,13 +247,20 @@ namespace RDPrint.DadGamerMode.Features
             if (_gamePlayerOwner == null)
             {
                 _gamePlayerOwner = _player.GetComponent<GamePlayerOwner>();
+                _isHideoutOwner = null;
                 if (_gamePlayerOwner == null)
                 {
                     return false;
                 }
             }
 
-            if (_gamePlayerOwner.TryCast<HideoutPlayerOwner>() != null)
+            // The owner never changes type, so check it once instead of a TryCast every frame
+            if (_isHideoutOwner == null)
+            {
+                _isHideoutOwner = _gamePlayerOwner.TryCast<HideoutPlayerOwner>() != null;
+            }
+
+            if (_isHideoutOwner.Value)
             {
                 return false;
             }
@@ -298,6 +319,9 @@ namespace RDPrint.DadGamerMode.Features
             _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
             _pendingShiftTicks = 0.0;
             IsPaused = false;
+
+            // The pause patches stay applied while paused; drop them now if Pause is turned off
+            Patches.FeaturePatchManager.Reconcile();
 
             Logger?.LogInfo($"DadGamerMode: Raid unpaused (paused for {elapsedPaused:mm\\:ss})");
         }

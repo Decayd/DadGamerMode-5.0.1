@@ -174,6 +174,13 @@ namespace RDPrint.DadGamerMode.Patches
     {
         private const float SqueakyPitch = 1.65f;
 
+        /// <summary>
+        /// Set once any voice source has been pitched up. Pooled audio sources can keep that pitch after
+        /// the mode is turned off, so the pitch-reset patches stay applied for the rest of the session
+        /// once this is true. Until then they are not applied at all (they ran on every audio release).
+        /// </summary>
+        internal static bool PitchApplied { get; private set; }
+
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(Player), nameof(Player.PlaySpeechFromTime));
@@ -192,6 +199,11 @@ namespace RDPrint.DadGamerMode.Patches
                 float pitch = dadGamerPlugin.KickedInTheNutsMode.Value && !__instance.IsYourPlayer
                     ? SqueakyPitch
                     : 1f;
+
+                if (pitch != 1f)
+                {
+                    PitchApplied = true;
+                }
 
                 __instance.SpeechSource.SetPitch(pitch);
                 if (__instance.SpeechSource.Source1 != null)

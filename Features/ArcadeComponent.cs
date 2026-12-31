@@ -35,6 +35,7 @@ namespace RDPrint.DadGamerMode.Features
         private readonly Dictionary<int, SavedScale> _origHeadScales = new Dictionary<int, SavedScale>();
         private bool _hadTinyEnemiesActive;
         private bool _hadBigHeadActive;
+        private bool _oddJobApplied;
 
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
@@ -58,6 +59,17 @@ namespace RDPrint.DadGamerMode.Features
 
         private void LateUpdate()
         {
+            // Nothing to apply or undo: skip the per-frame player, camera and bot-list lookups
+            if (!_oddJobApplied
+                && !_hadTinyEnemiesActive
+                && !_hadBigHeadActive
+                && !dadGamerPlugin.OddJobMode.Value
+                && !dadGamerPlugin.TinyEnemies.Value
+                && !dadGamerPlugin.BigHeadMode.Value)
+            {
+                return;
+            }
+
             if (_gameWorld == null)
             {
                 _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
@@ -103,6 +115,7 @@ namespace RDPrint.DadGamerMode.Features
 
             if (dadGamerPlugin.OddJobMode.Value)
             {
+                _oddJobApplied = true;
                 float scale = Mathf.Clamp(dadGamerPlugin.OddJobHeightPercent.Value / 100f, 0.20f, 0.50f);
                 Vector3 desired = _origLocalPlayerScale * scale;
                 if ((tf.localScale - desired).sqrMagnitude > 0.000001f)
@@ -149,6 +162,8 @@ namespace RDPrint.DadGamerMode.Features
                 {
                     _cachedScc._resolveHuunityDepenetrationBug = _origResolveDepenBug;
                 }
+
+                _oddJobApplied = false;
             }
         }
 

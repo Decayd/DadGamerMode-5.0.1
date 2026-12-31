@@ -51,6 +51,12 @@ namespace RDPrint.DadGamerMode.Patches
                 return false;
             }
 
+            // Fast path: compare native pointers, no IL2CPP calls or wrapper allocations
+            if (LocalPlayerCache.TryGetHealthController(out IntPtr localController))
+            {
+                return controller.Pointer == localController;
+            }
+
             if (controller.Player != null && controller.Player.IsYourPlayer)
             {
                 return true;

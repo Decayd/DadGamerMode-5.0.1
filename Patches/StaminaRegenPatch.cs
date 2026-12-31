@@ -33,7 +33,17 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static bool IsLocalPhysical(Physical physical)
         {
-            return physical != null && physical._player != null && physical._player.IsYourPlayer;
+            if (physical == null)
+            {
+                return false;
+            }
+
+            if (LocalPlayerCache.TryGetPhysical(out IntPtr localPhysical))
+            {
+                return physical.Pointer == localPhysical;
+            }
+
+            return physical._player != null && physical._player.IsYourPlayer;
         }
     }
 
@@ -49,13 +59,9 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!StaminaRegenHelpers.IsLocalPhysical(__instance))
-                {
-                    return;
-                }
-
+                // Check the setting before the local-player lookup, which runs for every player
                 float mult = StaminaRegenHelpers.GetRegenMultiplier();
-                if (mult > 1f)
+                if (mult > 1f && StaminaRegenHelpers.IsLocalPhysical(__instance))
                 {
                     __result *= mult;
                 }
@@ -79,13 +85,9 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!StaminaRegenHelpers.IsLocalPhysical(__instance))
-                {
-                    return;
-                }
-
+                // Check the setting before the local-player lookup, which runs for every player
                 float mult = StaminaRegenHelpers.GetRegenMultiplier();
-                if (mult > 1f)
+                if (mult > 1f && StaminaRegenHelpers.IsLocalPhysical(__instance))
                 {
                     __result *= mult;
                 }
@@ -109,13 +111,9 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!StaminaRegenHelpers.IsLocalPhysical(__instance))
-                {
-                    return;
-                }
-
+                // Check the setting before the local-player lookup, which runs for every player
                 float mult = StaminaRegenHelpers.GetRegenMultiplier();
-                if (mult > 1f)
+                if (mult > 1f && StaminaRegenHelpers.IsLocalPhysical(__instance))
                 {
                     __result *= mult;
                 }

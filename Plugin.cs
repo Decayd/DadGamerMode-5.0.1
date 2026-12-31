@@ -797,121 +797,211 @@ namespace RDPrint.DadGamerMode
 
             AddComponent<ModToggleHotkeyComponent>();
 
-            NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
-            NoFoliageSlowdown.SettingChanged += (_, _) => MovementSurvivalHelpers.RefreshLocalPlayerFoliageState();
-            FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
+            // Apply patches that only matter while a feature is on as soon as its setting changes.
+            // This runs for every setting, before or after the handlers below (BepInEx gives no order),
+            // which is why those handlers also call Reconcile() first.
+            Config.SettingChanged += (_, _) => FeaturePatchManager.Reconcile();
+
+            NoArmorPenalties.SettingChanged += (_, _) =>
+            {
+                FeaturePatchManager.Reconcile();
+                RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
+            };
+            NoFoliageSlowdown.SettingChanged += (_, _) =>
+            {
+                FeaturePatchManager.Reconcile();
+                MovementSurvivalHelpers.RefreshLocalPlayerFoliageState();
+            };
+            FasterInteractionSpeed.SettingChanged += (_, _) =>
+            {
+                FeaturePatchManager.Reconcile();
+                LootingTweaksHelpers.ApplyContainerOpenDelay();
+            };
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
-            UseAnyExtractionPoint.SettingChanged += (_, _) => ExtractHelpers.RefreshInRaid();
+            UseAnyExtractionPoint.SettingChanged += (_, _) =>
+            {
+                FeaturePatchManager.Reconcile();
+                ExtractHelpers.RefreshInRaid();
+            };
 
-            new NewGamePatch().Enable();
-            new ApplyDamage().Enable();
-            new ChangeHealthPatch().Enable();
-            new DestroyBodyPartPatch().Enable();
-            new DoPainPatch().Enable();
-            new DoFracturePatch().Enable();
-            new FractureStartedPatch().Enable();
-            new PainStartedPatch().Enable();
-            new BleedingStartedPatch().Enable();
-            new RestoreBodyPartPatch().Enable();
-            new BodyPartHealHelperUpdateCachePatch().Enable();
-            new TryToKillAfterDestroyPartPatch().Enable();
-            new KillPatch().Enable();
-            new ArmorApplyDurabilityDamagePatch().Enable();
-            new ArmorApplyExplosionDurabilityDamagePatch().Enable();
-            new ArmorTryShatterPatch().Enable();
-            new MedsControllerSpawnPatch().Enable();
-            new DoMedEffectPatch().Enable();
-            new MedEffectRegularUpdatePatch().Enable();
-            new MedEffectResiduePatch().Enable();
-            new MedEffectRemoveItemPatch().Enable();
-            new PhysicalStaminaRestorationPatch().Enable();
-            new PhysicalHandsRestorationPatch().Enable();
-            new PhysicalOxygenRestorationPatch().Enable();
-            new OnWeightUpdatedPatch().Enable();
-            new StormtrooperAimPatch().Enable();
-            new StormtrooperEndTargetPatch().Enable();
-            new ProceedDamageThroughArmorPatch().Enable();
-            new SetShotStatusPatch().Enable();
-            new ShotIsShotDeflectedByHeavyArmorPatch().Enable();
-            new ApplyExplosionDamageToArmorPatch().Enable();
-            new WeaponAllowMalfunctionPatch().Enable();
-            new FirearmGetTotalMalfunctionChancePatch().Enable();
-            new WeaponRecoilPatch().Enable();
-            new WeaponDurabilityLossPatch().Enable();
-            new WeaponOnShotDurabilityPatch().Enable();
-            new FireOperationProcessSingleShotPatch().Enable();
-            new FireCylinderMagPrepareShotPatch().Enable();
-            new FireOnlyBarrelPrepareShotPatch().Enable();
-            new LauncherFireOnFireEventPatch().Enable();
-            new ReloadExternalMagResultRunPatch().Enable();
-            new ReloadExternalMagOnPuttedToRigPatch().Enable();
-            new ReloadExternalMagSwitchToIdlingPatch().Enable();
-            new PlayerThrowGrenadePatch().Enable();
-            new DiscardResultRaiseEventsPatch().Enable();
-            new DoContusionPatch().Enable();
-            new DoStunPatch().Enable();
-            new EffectsUpdateRadialBlurPatch().Enable();
-            new EffectsControllerUpdatePatch().Enable();
-            new EmptyEffectUpdateRadialBlurPatch().Enable();
-            new EmptyEffectControllerUpdatePatch().Enable();
-            new RecalculateEquipmentParamsPatch().Enable();
-            new MovementDisablesVaultingByObstaclesPatch().Enable();
-            new ObstacleColliderTriggerEnterPatch().Enable();
-            new MovementRefreshObstacleRestrictionsPatch().Enable();
-            new MovementAddStateSpeedLimitPatch().Enable();
-            new MovementAddTimedStateSpeedLimitPatch().Enable();
-            new MovementChangeSpeedLimitPatch().Enable();
-            new MovementChangeTimedSpeedLimitPatch().Enable();
-            new BarbedWireAddPenaltyPatch().Enable();
-            new SearchInstantPatch().Enable();
-            new SearchAttentionSpeedPatch().Enable();
-            new SearchBuffSpeedPatch().Enable();
-            new WorldInteractiveSmoothOpenPatch().Enable();
-            new KeycardDoorSmoothOpenPatch().Enable();
-            new LootableContainerSmoothOpenPatch().Enable();
-            new WorldInteractiveUnlockOperationPatch().Enable();
-            new KeycardDoorUnlockOperationPatch().Enable();
-            new InitAllExfiltrationPointsPatch().Enable();
-            new EligiblePointsByStringPatch().Enable();
-            new ExfilInfiltrationMatchPatch().Enable();
-            new ScavExfilInfiltrationMatchPatch().Enable();
-            new SharedExfilInfiltrationMatchPatch().Enable();
-            new ScavCooperationUpdateStatusPatch().Enable();
-            new ScavCooperationMetPatch().Enable();
-            new UnlockAnyDoorPatch().Enable();
-            new UnlockAnyKeycardDoorPatch().Enable();
-            new UnlockAnyCardReaderPatch().Enable();
-            new StoreAnyItemInContainerPatch().Enable();
-            new SkillXpGainMultiplierPatch().Enable();
-            new MapUnlockSetProfilePatch().Enable();
-            new MapUnlockRebuildLocationViewsPatch().Enable();
-            new PredatorCameraNightVisionPatch().Enable();
-            new PredatorCameraThermalVisionPatch().Enable();
-            new PlayerMovementSpeedPatch().Enable();
-            new OddJobHeadBumpPatch().Enable();
-            new OddJobCanStandAtPatch().Enable();
-            new MoonJumpPatch().Enable();
-            new MoonJumpSlowFallPatch().Enable();
-            new TurboFireRatePatch().Enable();
-            new TurboSingleFireRatePatch().Enable();
-            new LaunchModePlayerOnDeadPatch().Enable();
-            new PaintballAddEffectEmitPatch().Enable();
-            new PaintballPlayerApplyShotPatch().Enable();
-            new ConfettiHeadshotPatch().Enable();
-            new SqueakyVoiceSpeechPatch().Enable();
-            new SqueakyVoiceBetterSourceReleasePatch().Enable();
-            new InstantUpdatePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
-            new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseTickListenerUpdatePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseTickListenerFixedUpdatePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseTickListenerLateUpdatePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseHealthUpdatePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseEndByTimerPatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseGameTimerPastTimePatch().Enable();
-            new RDPrint.DadGamerMode.Patches.PauseTimerPanelPatch().Enable();
-
+            RegisterPatches();
             ConfigMenuStyleHelpers.TryEnable();
+        }
+
+        /// <summary>
+        /// Applies the always-needed patches and the patches for features that are on. Everything else is
+        /// applied by <see cref="FeaturePatchManager"/> the moment its setting is turned on, and removed
+        /// again when it is turned off, so features you don't use cost nothing per frame.
+        /// </summary>
+        private static void RegisterPatches()
+        {
+            // Raid setup, and patches that only run at load, in menus, in the hideout or on rare actions
+            FeaturePatchManager.Always(
+                new NewGamePatch(),
+                new ReloadExternalMagResultRunPatch(),
+                new ReloadExternalMagOnPuttedToRigPatch(),
+                new ReloadExternalMagSwitchToIdlingPatch(),
+                new PlayerThrowGrenadePatch(),
+                new DiscardResultRaiseEventsPatch(),
+                new WorldInteractiveUnlockOperationPatch(),
+                new KeycardDoorUnlockOperationPatch(),
+                new InitAllExfiltrationPointsPatch(),
+                new MapUnlockSetProfilePatch(),
+                new MapUnlockRebuildLocationViewsPatch(),
+                new PredatorCameraNightVisionPatch(),
+                new PredatorCameraThermalVisionPatch(),
+                new RDPrint.DadGamerMode.Patches.InstantConstructionPatch(),
+                new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch());
+
+            // 1. Health & Damage
+            FeaturePatchManager.When(FeatureGates.HealthCore,
+                new ApplyDamage(),
+                new ChangeHealthPatch(),
+                new DestroyBodyPartPatch(),
+                new TryToKillAfterDestroyPartPatch(),
+                new KillPatch());
+            FeaturePatchManager.When(FeatureGates.HealthPool,
+                new RestoreBodyPartPatch(),
+                new BodyPartHealHelperUpdateCachePatch());
+            FeaturePatchManager.When(FeatureGates.EquipmentDurability,
+                new ArmorApplyDurabilityDamagePatch(),
+                new ArmorApplyExplosionDurabilityDamagePatch(),
+                new ArmorTryShatterPatch());
+            FeaturePatchManager.When(FeatureGates.MedSpeed,
+                new MedsControllerSpawnPatch(),
+                new DoMedEffectPatch());
+
+            // 2. COD Regen
+            FeaturePatchManager.When(FeatureGates.CodDebuffBlock,
+                new DoPainPatch(),
+                new DoFracturePatch(),
+                new FractureStartedPatch(),
+                new PainStartedPatch(),
+                new BleedingStartedPatch());
+            FeaturePatchManager.When(FeatureGates.StaminaRegen,
+                new PhysicalStaminaRestorationPatch(),
+                new PhysicalHandsRestorationPatch(),
+                new PhysicalOxygenRestorationPatch());
+
+            // 3. Gunplay
+            FeaturePatchManager.When(FeatureGates.InfiniteAmmoOrAutoReload,
+                new FireOperationProcessSingleShotPatch());
+            FeaturePatchManager.When(FeatureGates.InfiniteAmmo,
+                new FireCylinderMagPrepareShotPatch(),
+                new FireOnlyBarrelPrepareShotPatch(),
+                new LauncherFireOnFireEventPatch());
+            FeaturePatchManager.When(FeatureGates.NoWeaponJams,
+                new WeaponAllowMalfunctionPatch(),
+                new FirearmGetTotalMalfunctionChancePatch());
+            FeaturePatchManager.When(FeatureGates.RecoilReduction,
+                new WeaponRecoilPatch());
+            FeaturePatchManager.When(FeatureGates.WeaponDurability,
+                new WeaponDurabilityLossPatch(),
+                new WeaponOnShotDurabilityPatch());
+
+            // 4. Combat & AI
+            FeaturePatchManager.When(FeatureGates.IgnoreEnemyArmor,
+                new ProceedDamageThroughArmorPatch(),
+                new SetShotStatusPatch(),
+                new ShotIsShotDeflectedByHeavyArmorPatch(),
+                new ApplyExplosionDamageToArmorPatch());
+            FeaturePatchManager.When(FeatureGates.StormtrooperAim,
+                new StormtrooperAimPatch(),
+                new StormtrooperEndTargetPatch());
+
+            // 5. Movement & Survival
+            FeaturePatchManager.When(FeatureGates.InfiniteMedical,
+                new MedEffectRegularUpdatePatch(),
+                new MedEffectResiduePatch(),
+                new MedEffectRemoveItemPatch());
+            FeaturePatchManager.When(FeatureGates.ItemWeight,
+                new OnWeightUpdatedPatch());
+            FeaturePatchManager.When(FeatureGates.NoConcussion,
+                new DoContusionPatch(),
+                new DoStunPatch(),
+                new EffectsUpdateRadialBlurPatch(),
+                new EffectsControllerUpdatePatch(),
+                new EmptyEffectUpdateRadialBlurPatch(),
+                new EmptyEffectControllerUpdatePatch());
+            FeaturePatchManager.When(FeatureGates.NoArmorPenalties,
+                new RecalculateEquipmentParamsPatch());
+            FeaturePatchManager.When(FeatureGates.NoFoliageSlowdown,
+                new MovementDisablesVaultingByObstaclesPatch(),
+                new ObstacleColliderTriggerEnterPatch(),
+                new MovementRefreshObstacleRestrictionsPatch(),
+                new MovementAddStateSpeedLimitPatch(),
+                new MovementAddTimedStateSpeedLimitPatch(),
+                new MovementChangeSpeedLimitPatch(),
+                new MovementChangeTimedSpeedLimitPatch(),
+                new BarbedWireAddPenaltyPatch());
+
+            // 6. Player Customisation
+            FeaturePatchManager.When(FeatureGates.SkillXp,
+                new SkillXpGainMultiplierPatch());
+
+            // 7. Looting Tweaks
+            FeaturePatchManager.When(FeatureGates.FasterLootSearch,
+                new SearchInstantPatch(),
+                new SearchAttentionSpeedPatch(),
+                new SearchBuffSpeedPatch());
+            FeaturePatchManager.When(FeatureGates.FasterInteraction,
+                new WorldInteractiveSmoothOpenPatch(),
+                new KeycardDoorSmoothOpenPatch(),
+                new LootableContainerSmoothOpenPatch());
+            FeaturePatchManager.When(FeatureGates.StoreAnyItem,
+                new StoreAnyItemInContainerPatch());
+
+            // 8. Hideout
+            FeaturePatchManager.When(FeatureGates.InstantProduction,
+                new InstantUpdatePatch());
+
+            // 10. Pause
+            FeaturePatchManager.When(FeatureGates.Pause,
+                new RDPrint.DadGamerMode.Patches.PauseTickListenerUpdatePatch(),
+                new RDPrint.DadGamerMode.Patches.PauseTickListenerFixedUpdatePatch(),
+                new RDPrint.DadGamerMode.Patches.PauseTickListenerLateUpdatePatch(),
+                new RDPrint.DadGamerMode.Patches.PauseHealthUpdatePatch(),
+                new RDPrint.DadGamerMode.Patches.PauseEndByTimerPatch(),
+                new RDPrint.DadGamerMode.Patches.PauseGameTimerPastTimePatch(),
+                new RDPrint.DadGamerMode.Patches.PauseTimerPanelPatch());
+
+            // 11. Extract
+            FeaturePatchManager.When(FeatureGates.AnyExtraction,
+                new EligiblePointsByStringPatch(),
+                new ExfilInfiltrationMatchPatch(),
+                new ScavExfilInfiltrationMatchPatch(),
+                new SharedExfilInfiltrationMatchPatch(),
+                new ScavCooperationUpdateStatusPatch(),
+                new ScavCooperationMetPatch());
+
+            // 12. Misc
+            FeaturePatchManager.When(FeatureGates.UnlockAnyDoor,
+                new UnlockAnyDoorPatch(),
+                new UnlockAnyKeycardDoorPatch(),
+                new UnlockAnyCardReaderPatch());
+            FeaturePatchManager.When(FeatureGates.MovementSpeed,
+                new PlayerMovementSpeedPatch());
+            FeaturePatchManager.When(FeatureGates.OddJob,
+                new OddJobHeadBumpPatch(),
+                new OddJobCanStandAtPatch());
+            FeaturePatchManager.When(FeatureGates.MoonJump,
+                new MoonJumpPatch(),
+                new MoonJumpSlowFallPatch());
+            FeaturePatchManager.When(FeatureGates.TurboFireRate,
+                new TurboFireRatePatch(),
+                new TurboSingleFireRatePatch());
+            FeaturePatchManager.When(FeatureGates.LaunchMode,
+                new LaunchModePlayerOnDeadPatch());
+            FeaturePatchManager.When(FeatureGates.Paintball,
+                new PaintballAddEffectEmitPatch(),
+                new PaintballPlayerApplyShotPatch());
+            FeaturePatchManager.When(FeatureGates.ConfettiHeadshots,
+                new ConfettiHeadshotPatch());
+            FeaturePatchManager.When(FeatureGates.SqueakyVoices,
+                new SqueakyVoiceSpeechPatch(),
+                new SqueakyVoiceBetterSourceReleasePatch());
+
+            FeaturePatchManager.LogSummary();
         }
 
         private static void DrawSkillApplyRow(
@@ -950,6 +1040,7 @@ namespace RDPrint.DadGamerMode
             [PatchPostfix]
             private static void PatchPostfix(GameWorld __instance)
             {
+                LocalPlayerCache.Reset();
                 SecondChanceHelpers.ResetRaidState();
                 AmmoAndGrenadeHelpers.ResetRaidState();
                 CODModeComponent.Enable(__instance);
