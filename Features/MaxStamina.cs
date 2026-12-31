@@ -1,49 +1,76 @@
-﻿using BepInEx.Logging;
+﻿using System;
+using BepInEx.Logging;
 using Comfort.Common;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT;
 using UnityEngine;
 
-namespace dvize.DadGamerMode.Features
+namespace RDPrint.DadGamerMode.Features
 {
     internal class MaxStaminaComponent : MonoBehaviour
     {
-        private Player player;
-        protected static ManualLogSource Logger
+        public MaxStaminaComponent(IntPtr pointer) : base(pointer)
         {
-            get; private set;
         }
 
-        private MaxStaminaComponent()
-        {
-            if (Logger == null)
-            {
-                Logger = BepInEx.Logging.Logger.CreateLogSource(nameof(MaxStaminaComponent));
-            }
-        }
+        private GameWorld _gameWorld;
+        private Player player;
+        private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
+            ResolvePlayer();
         }
+
+        private bool ResolvePlayer()
+        {
+            if (player != null)
+            {
+                return true;
+            }
+
+            if (_gameWorld == null)
+            {
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
+            }
+
+            if (_gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
+            return player != null;
+        }
+
         private void Update()
         {
-            if (dadGamerPlugin.MaxStaminaToggle.Value)
+            // Check the setting first: with it off this costs nothing per frame
+            if (!dadGamerPlugin.MaxStaminaToggle.Value || PauseComponent.IsPaused || !ResolvePlayer())
             {
-                player.Physical.Stamina.Current = player.Physical.Stamina.TotalCapacity.Value;
-                player.Physical.HandsStamina.Current = player.Physical.HandsStamina.TotalCapacity.Value;
-                player.Physical.Oxygen.Current = player.Physical.Oxygen.TotalCapacity.Value;
+                return;
             }
+
+            // Read each IL2CPP object once per frame instead of once per use (each read allocates a wrapper)
+            var physical = player.Physical;
+            if (physical == null)
+            {
+                return;
+            }
+
+            var stamina = physical.Stamina;
+            var handsStamina = physical.HandsStamina;
+            var oxygen = physical.Oxygen;
+            stamina.Current = stamina.TotalCapacity.Value;
+            handsStamina.Current = handsStamina.TotalCapacity.Value;
+            oxygen.Current = oxygen.TotalCapacity.Value;
         }
 
-        public static void Enable()
+        public static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<MaxStaminaComponent>() == null)
             {
-                var gameWorld = Singleton<GameWorld>.Instance;
-                gameWorld.GetOrAddComponent<MaxStaminaComponent>();
-
-                Logger.LogDebug("DadGamerMode: Setting Max Stamina");
+                gameWorld.gameObject.AddComponent<MaxStaminaComponent>();
+                Logger?.LogDebug("DadGamerMode: Setting Max Stamina");
             }
         }
     }

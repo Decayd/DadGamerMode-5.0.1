@@ -1,0 +1,32 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Restores BepInEx 6, the game's reference assemblies and the SPT modules from the
+      # SP-Tushonka feed in nuget.config, then builds. The SPTushonka IL2CPP analyzers run as
+      # part of the build, so patch problems (SPT0001 inlined target, SPT0003 shared code, ...)
+      # show up as warnings in this log.
+      - name: Build
+        run: dotnet build DadGamerMode.csproj -c Release -o out
+
+      - name: Show resolved package versions
+        run: dotnet list DadGamerMode.csproj package --include-transitive
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RDPrint.DadGamerMode
+          path: out/RDPrint.DadGamerMode.dll
+          if-no-files-found: error

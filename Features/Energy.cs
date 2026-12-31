@@ -1,51 +1,105 @@
 ﻿using System;
 using BepInEx.Logging;
 using Comfort.Common;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT;
+using EFT.HealthSystem;
 using UnityEngine;
 
-namespace dvize.DadGamerMode.Features
+namespace RDPrint.DadGamerMode.Features
 {
     internal class EnergyComponent : MonoBehaviour
     {
-        private Player player;
-        protected static ManualLogSource Logger
+        public EnergyComponent(IntPtr pointer) : base(pointer)
         {
-            get; private set;
         }
 
-        private EnergyComponent()
-        {
-            if (Logger == null)
-            {
-                Logger = BepInEx.Logging.Logger.CreateLogSource(nameof(EnergyComponent));
-            }
-        }
+        private GameWorld _gameWorld;
+        private Player player;
+        private ActiveHealthController _subscribedController;
+        private Action<float, IHealthEffect> _energyChangedHandler;
+        private bool _isRestoring;
+        private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
-            
-            player.ActiveHealthController.EnergyChangedEvent += ActiveHealthController_EnergyChangedEvent;
+            TrySubscribe();
         }
 
-        private void ActiveHealthController_EnergyChangedEvent(float obj)
+        private void Update()
         {
-            if (dadGamerPlugin.MaxEnergyToggle.Value)
+            if (_subscribedController == null)
             {
-                player.ActiveHealthController.ChangeEnergy(player.ActiveHealthController.Energy.Maximum);
+                TrySubscribe();
             }
         }
 
-        public static void Enable()
+        private void TrySubscribe()
         {
-            if (Singleton<IBotGame>.Instantiated)
+            if (_subscribedController != null)
             {
-                var gameWorld = Singleton<GameWorld>.Instance;
-                gameWorld.GetOrAddComponent<EnergyComponent>();
+                return;
+            }
 
-                Logger.LogDebug("DadGamerMode: Setting Energy Component");
+            if (_gameWorld == null)
+            {
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
+            }
+
+            if (player == null && _gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
+            if (player != null && player.ActiveHealthController != null)
+            {
+                _subscribedController = player.ActiveHealthController;
+                _energyChangedHandler ??= ActiveHealthController_EnergyChangedEvent;
+                _subscribedController.EnergyChangedEvent += _energyChangedHandler;
+            }
+        }
+
+        private void ActiveHealthController_EnergyChangedEvent(float value, IHealthEffect effect)
+        {
+            if (_isRestoring || !dadGamerPlugin.MaxEnergyToggle.Value || player == null)
+            {
+                return;
+            }
+
+            ActiveHealthController hc = player.ActiveHealthController;
+            if (hc == null || hc.Energy.Current >= hc.Energy.Maximum)
+            {
+                return;
+            }
+
+            try
+            {
+                _isRestoring = true;
+                hc.ChangeEnergy(hc.Energy.Maximum);
+            }
+            finally
+            {
+                _isRestoring = false;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_subscribedController != null && _energyChangedHandler != null)
+            {
+                _subscribedController.EnergyChangedEvent -= _energyChangedHandler;
+            }
+
+            _subscribedController = null;
+            player = null;
+        }
+
+        public static void Enable(GameWorld gameWorld)
+        {
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<EnergyComponent>() == null)
+            {
+                gameWorld.gameObject.AddComponent<EnergyComponent>();
+                Logger?.LogDebug("DadGamerMode: Setting Energy Component");
             }
         }
     }
